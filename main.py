@@ -1,4 +1,5 @@
-import json as j,os,urllib.request as u
+import json as j,os
+import urllib.request as u
 E=os.environ['MAKEFUN_ENV_URL']
 D=(1,1,-1,-1);F=(-1,1,-1,1)
 S=[[-1]*4 for _ in range(32)];P=[[-1]*4 for _ in range(32)]

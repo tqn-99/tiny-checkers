@@ -1,5 +1,4 @@
-import json as j,os
-import urllib.request as u
+import json as j,os,urllib.request as u
 E=os.environ['MAKEFUN_ENV_URL']
 D=(1,1,-1,-1);F=(-1,1,-1,1)
 S=[[-1]*4 for _ in range(32)];P=[[-1]*4 for _ in range(32)]
@@ -11,9 +10,9 @@ for q in range(32):
 for q in range(32):
  for d in range(4):
   t=S[q][d];P[q][d]=S[t][d] if t>=0 else-1
-C=(0xF0000000,15)
-M=(-2,10,5,10,1,1,1,-1,1,7,7,3,6,10,10,4,8,14,14,10,15,19,19,13,20,22,22,22,0,0,0,-2)
-G=(-6,0,3,-3,0,6,3,-3,0,6,9,3,6,12,9,3,3,9,12,6,3,9,6,0,-3,3,6,0,-3,3,0,-6)
+C=(15<<28,15)
+PS='0<7<333139958<<6:@@<AEE?FHHH2220,25/285/28;58>;55;>85;82/582/52,'
+M=[ord(c)-50 for c in PS[:32]];G=[ord(c)-50 for c in PS[32:]]
 V=175;T=100000;N=[0];L=10000;TT={};KL={}
 def b(m):
  while m:
@@ -49,8 +48,8 @@ def y(B,W,K,s,m):
  f,t,cp,cr,_=m
  if s==0:B&=~(1<<f);B&=~cp;B|=1<<t;W&=~cp
  else:W&=~(1<<f);W&=~cp;W|=1<<t;B&=~cp
- w=(K>>f)&1;K&=~(1<<f)
- if w or cr:K|=1<<t
+ if (K>>f)&1 or cr:K|=1<<t
+ K&=~(1<<f)
  return B,W,K
 def e(B,W,K,s):
  m=0;p=0
@@ -67,7 +66,7 @@ class A(Exception):pass
 def cv(m,K):
  v=0;c=m[2]
  while c:
-  b=c&-c;q=b.bit_length()-1;v+=V if (K>>q)&1 else 100;c&=c-1
+  q=(c&-c).bit_length()-1;v+=V if (K>>q)&1 else 100;c&=c-1
  return v
 def h(B,W,K,s,d,a,b,p,n):
  N[0]+=1
@@ -75,27 +74,28 @@ def h(B,W,K,s,d,a,b,p,n):
  if n>=40:return 0
  k=(B,W,K,s);t=TT.get(k);tm=None
  if t and t[0]>=d:
-  if t[2]==0:return t[1]
-  if t[2]==1 and t[1]>=b:return t[1]
-  if t[2]==2 and t[1]<=a:return t[1]
+  f=t[2]
+  if f==0 or f==1 and t[1]>=b or f==2 and t[1]<=a:return t[1]
   tm=t[3]
  mv,cp=g(B,W,K,s,0)
  if not mv:return -T+p
  if d<=0 and not cp:return e(B,W,K,s)
  mv.sort(key=lambda z:(0 if tm and z[:3]==tm[:3] else 1,-cv(z,K),-z[3],-KL.get((p,)+z[:2],0)))
  be=-T-1;bm=mv[0];al=a
- if len(mv)==1:
-  z=mv[0];B2,W2,K2=y(B,W,K,s,z);be=-h(B2,W2,K2,1-s,d-1,-b,-a,p+1,0 if z[2] else n+1);TT[k]=(d,be,1 if be>=b else 2 if be<=a else 0,z);return be
  for i,z in enumerate(mv):
   B2,W2,K2=y(B,W,K,s,z);q2=0 if z[2] else n+1
   if i>=3 and d>=3 and not z[2] and not z[3]:
-   sc=-h(B2,W2,K2,1-s,d-2,-b,-al,p+1,q2)
+   r=d-3 if d>=4 else d-2
+   sc=-h(B2,W2,K2,1-s,r,-al-1,-al,p+1,q2)
    if sc>al:sc=-h(B2,W2,K2,1-s,d-1,-b,-al,p+1,q2)
-  else:sc=-h(B2,W2,K2,1-s,d-1,-b,-al,p+1,q2)
+  elif i==0:sc=-h(B2,W2,K2,1-s,d-1,-b,-al,p+1,q2)
+  else:
+   sc=-h(B2,W2,K2,1-s,d-1,-al-1,-al,p+1,q2)
+   if al<sc<b:sc=-h(B2,W2,K2,1-s,d-1,-b,-al,p+1,q2)
   if sc>be:be=sc;bm=z
   if sc>al:al=sc
   if al>=b:KL[(p,)+z[:2]]=KL.get((p,)+z[:2],0)+1;break
- TT[k]=(d,be,1 if be>=b else 2 if be<=a else 0,bm)
+ TT[k]=(d,be,(be>=b)+2*(be<=a),bm)
  return be
 def R(B,W,K,s,n):
  mv,cp=g(B,W,K,s)
@@ -103,15 +103,20 @@ def R(B,W,K,s,n):
  N[0]=0;be=mv[0];d=1
  try:
   while d<=64:
-   sc=[]
-   for z in mv:
-    B2,W2,K2=y(B,W,K,s,z);sc.append((-h(B2,W2,K2,1-s,d-1,-T-1,T+1,1,0 if z[2] else n+1),z))
-   sc.sort(key=lambda x:-x[0]);be=sc[0][1];d+=1
+   sc=[];best=-T-1
+   for i,z in enumerate(mv):
+    B2,W2,K2=y(B,W,K,s,z);q2=0 if z[2] else n+1
+    if i==0:v=-h(B2,W2,K2,1-s,d-1,-T-1,T+1,1,q2)
+    else:
+     v=-h(B2,W2,K2,1-s,d-1,-best-1,-best,1,q2)
+     if v>best:v=-h(B2,W2,K2,1-s,d-1,-T-1,-best,1,q2)
+    sc.append((v,z))
+    if v>best:best=v
+   sc.sort(key=lambda x:-x[0]);be=sc[0][1];mv=[z for _,z in sc];d+=1
  except A:pass
  return be
 def Q(p,b):
- q=u.Request(E+p,data=j.dumps(b).encode())
- try:return j.load(u.urlopen(q)),None
+ try:return j.load(u.urlopen(E+p,j.dumps(b).encode())),None
  except:return None,1
 def Z(sq):
  r=sq>>2;f=(sq&3)*2+(r&1);return 'abcdefgh'[f]+str(r+1)
